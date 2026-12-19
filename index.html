@@ -1,0 +1,816 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MathNote AI - 수학 오답노트 & 쌍둥이 문제</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts (Inter & Noto Sans KR) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- KaTeX (수학 수식 렌더링 라이브러리) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body { font-family: 'Inter', 'Noto Sans KR', sans-serif; }
+        .math-content { overflow-x: auto; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- 상단 헤더 -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-4xl mx-auto px-4 py-3.5 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+                    <i data-lucide="calculator" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg text-slate-900 leading-tight">MathNote AI</h1>
+                    <p class="text-[11px] text-slate-500 font-medium">오답노트 & 쌍둥이 문제 자동 생성기</p>
+                </div>
+            </div>
+            <button onclick="openKakaoModal()" id="headerShareBtn" class="hidden items-center gap-1.5 bg-[#FEE500] hover:bg-[#FDD835] text-[#191919] px-3.5 py-2 rounded-xl text-sm font-bold transition shadow-sm">
+                <i data-lucide="message-circle" class="w-4 h-4 fill-current"></i>
+                <span>카톡 공유</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- 메인 컨텐츠 영역 -->
+    <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-6 space-y-6">
+
+        <!-- 1. 학생 정보 및 사진 업로드/촬영 섹션 -->
+        <section class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200">
+            <!-- 학생 정보 입력 영역 -->
+            <div class="mb-5 pb-5 border-b border-slate-100">
+                <h2 class="text-base sm:text-lg font-bold text-slate-900 mb-3">0. 학생 정보 입력</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="studentGrade" class="block text-xs font-semibold text-slate-600 mb-1">학년</label>
+                        <select id="studentGrade" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-indigo-500 focus:bg-white transition">
+                            <option value="초등학생">초등학생</option>
+                            <option value="중학교 1학년">중학교 1학년</option>
+                            <option value="중학교 2학년" selected>중학교 2학년</option>
+                            <option value="중학교 3학년">중학교 3학년</option>
+                            <option value="고등학교 1학년">고등학교 1학년</option>
+                            <option value="고등학교 2학년">고등학교 2학년</option>
+                            <option value="고등학교 3학년">고등학교 3학년</option>
+                            <option value="기타/일반">기타/일반</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="studentName" class="block text-xs font-semibold text-slate-600 mb-1">학생 이름</label>
+                        <input id="studentName" type="text" placeholder="예: 김민수" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-indigo-500 focus:bg-white transition">
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h2 class="text-base sm:text-lg font-bold text-slate-900">1. 수학 풀이 사진 올리기</h2>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-0.5">카메라로 직접 찍거나 갤러리에서 여러 장을 선택해 주세요.</p>
+                </div>
+                <span id="imageCountBadge" class="text-xs font-semibold bg-slate-100 text-slate-600 px-2.5 py-1 rounded-full">0장 선택됨</span>
+            </div>
+
+            <!-- 촬영 / 파일 선택 버튼 영역 -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <!-- 직접 카메라 촬영 버튼 (앱 내 실시간 카메라 모달 실행) -->
+                <button type="button" onclick="openCameraModal()" class="block w-full cursor-pointer group">
+                    <div class="border-2 border-dashed border-indigo-300 bg-indigo-50/30 group-hover:border-indigo-500 group-hover:bg-indigo-50/70 transition rounded-2xl p-6 text-center h-full flex flex-col items-center justify-center">
+                        <div class="w-12 h-12 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center mx-auto mb-3 group-hover:scale-110 transition">
+                            <i data-lucide="camera" class="w-6 h-6"></i>
+                        </div>
+                        <p class="text-sm font-bold text-indigo-700">카메라로 직접 촬영</p>
+                        <p class="text-xs text-slate-500 mt-1">실시간 카메라 켜서 연속 촬영</p>
+                    </div>
+                </button>
+
+                <!-- 갤러리/파일 다중 선택 버튼 -->
+                <label for="fileInput" class="block cursor-pointer group">
+                    <div class="border-2 border-dashed border-slate-300 group-hover:border-indigo-500 group-hover:bg-indigo-50/40 transition rounded-2xl p-6 text-center h-full flex flex-col items-center justify-center">
+                        <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center mx-auto mb-3 group-hover:scale-110 transition">
+                            <i data-lucide="images" class="w-6 h-6"></i>
+                        </div>
+                        <p class="text-sm font-bold text-slate-700">갤러리에서 여러 장 선택</p>
+                        <p class="text-xs text-slate-400 mt-1">JPG, PNG 지원 (동시 업로드)</p>
+                    </div>
+                    <input id="fileInput" type="file" accept="image/*" multiple class="hidden" onchange="handleFiles(this.files); this.value='';">
+                </label>
+            </div>
+
+            <!-- 선택된 이미지 미리보기 그리드 -->
+            <div id="previewGrid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3 mt-4 hidden"></div>
+
+            <!-- 분석 실행 버튼 -->
+            <div class="mt-5 flex flex-col sm:flex-row gap-3">
+                <button onclick="analyzeImages()" id="analyzeBtn" disabled class="flex-1 bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-bold py-3.5 px-6 rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+                    <i data-lucide="sparkles" class="w-5 h-5"></i>
+                    <span>AI 통합 채점 & 오답노트 생성하기</span>
+                </button>
+                <button onclick="resetAll()" id="resetBtn" class="hidden sm:w-auto px-4 py-3.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-medium text-sm transition flex items-center justify-center gap-1.5">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    <span>초기화</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- 2. 로딩 상태 표시 -->
+        <section id="loadingSection" class="hidden bg-white rounded-2xl p-8 shadow-sm border border-slate-200 text-center">
+            <div class="inline-block w-12 h-12 border-4 border-indigo-100 border-t-indigo-600 rounded-full animate-spin mb-4"></div>
+            <h3 class="text-base font-bold text-slate-900">AI 선생님이 풀이를 꼼꼼히 분석 중입니다...</h3>
+            <p class="text-sm text-slate-500 mt-1" id="loadingStatusText">손글씨 수식 인식, 채점, 쌍둥이 변형 문제를 만들고 있어요.</p>
+        </section>
+
+        <!-- 3. 분석 결과 섹션 (오답노트 & 쌍둥이 문제) -->
+        <section id="resultSection" class="hidden space-y-6">
+            <!-- 요약 대시보드 -->
+            <div class="bg-gradient-to-br from-indigo-600 to-violet-700 rounded-2xl p-6 text-white shadow-md">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <span class="inline-block text-xs font-semibold bg-white/20 px-2.5 py-1 rounded-full mb-2">분석 리포트 완료</span>
+                        <h2 class="text-xl sm:text-2xl font-bold" id="reportSummaryTitle">총 0문제 분석 완료</h2>
+                        <p class="text-indigo-100 text-sm mt-1" id="reportOverallComment">AI 총평이 여기에 표시됩니다.</p>
+                    </div>
+                    <div class="flex gap-3 shrink-0">
+                        <div class="bg-white/15 backdrop-blur-sm rounded-xl px-4 py-3 text-center min-w-[76px]">
+                            <div class="text-xs text-indigo-100">정답</div>
+                            <div class="text-2xl font-bold" id="correctCount">0</div>
+                        </div>
+                        <div class="bg-rose-500/30 backdrop-blur-sm rounded-xl px-4 py-3 text-center min-w-[76px] border border-rose-300/30">
+                            <div class="text-xs text-rose-100">오답</div>
+                            <div class="text-2xl font-bold text-white" id="wrongCount">0</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 개별 문제 오답노트 & 쌍둥이 문제 카드 컨테이너 -->
+            <div id="problemsContainer" class="space-y-5"></div>
+
+            <!-- 하단 카카오톡 공유 CTA -->
+            <div class="bg-[#FEE500]/20 border border-[#FEE500] rounded-2xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div class="text-center sm:text-left">
+                    <h3 class="font-bold text-slate-900">이 오답노트와 쌍둥이 문제를 바로 저장하세요!</h3>
+                    <p class="text-xs text-slate-600 mt-0.5">카카오톡 나에게 보내기, 학부모님 또는 선생님께 깔끔하게 전송할 수 있습니다.</p>
+                </div>
+                <button onclick="openKakaoModal()" class="w-full sm:w-auto shrink-0 bg-[#FEE500] hover:bg-[#FDD835] text-[#191919] font-bold px-6 py-3 rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+                    <i data-lucide="message-circle" class="w-5 h-5 fill-current"></i>
+                    <span>카카오톡으로 보내기</span>
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 카카오톡 공유 모달 -->
+    <div id="kakaoModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl transform transition-all">
+            <div class="bg-[#FEE500] px-5 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-2 text-[#191919] font-bold">
+                    <i data-lucide="message-circle" class="w-5 h-5 fill-current"></i>
+                    <span>카카오톡 공유하기</span>
+                </div>
+                <button onclick="closeKakaoModal()" class="text-[#191919]/70 hover:text-[#191919]">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-4">
+                <p class="text-xs text-slate-500">아래와 같이 요약 메시지가 생성되었습니다. <b>[내용 복사]</b> 후 카카오톡에 붙여넣어 보세요.</p>
+                <div class="bg-[#b2c7d9] p-4 rounded-2xl">
+                    <div class="bg-white rounded-xl p-3.5 shadow-sm text-xs text-slate-800 whitespace-pre-line leading-relaxed max-h-60 overflow-y-auto" id="kakaoPreviewText"></div>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="copyKakaoText()" class="flex-1 bg-[#191919] hover:bg-slate-800 text-white font-bold py-3 rounded-xl text-sm transition flex items-center justify-center gap-1.5">
+                        <i data-lucide="copy" class="w-4 h-4"></i>
+                        <span>카톡 메시지 복사하기</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 커스텀 토스트 메시지 -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-sm font-medium px-5 py-3 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 z-[60]">
+        알림 메시지
+    </div>
+
+    <!-- 앱 내 실시간 카메라 촬영 모달 -->
+    <div id="cameraModal" class="fixed inset-0 bg-black z-50 hidden flex-col justify-between">
+        <!-- 상단 닫기 헤더 -->
+        <div class="flex items-center justify-between p-4 text-white bg-gradient-to-b from-black/70 to-transparent">
+            <span class="font-bold text-sm flex items-center gap-2">
+                <i data-lucide="camera" class="w-4 h-4"></i>
+                수학 문제 촬영
+            </span>
+            <button onclick="closeCameraModal()" class="p-2 rounded-full bg-white/20 hover:bg-white/30 transition">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <!-- 실시간 카메라 비디오 화면 -->
+        <div class="flex-1 relative flex items-center justify-center overflow-hidden">
+            <video id="cameraVideo" autoplay playsinline class="w-full h-full object-cover"></video>
+            <canvas id="cameraCanvas" class="hidden"></canvas>
+        </div>
+
+        <!-- 하단 촬영 컨트롤 바 -->
+        <div class="p-6 bg-gradient-to-t from-black/80 to-transparent flex items-center justify-around text-white">
+            <button onclick="closeCameraModal()" class="text-sm font-medium px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20">
+                완료
+            </button>
+            <button onclick="capturePhoto()" class="w-16 h-16 rounded-full border-4 border-white bg-white/30 hover:bg-white/50 active:scale-95 transition flex items-center justify-center">
+                <div class="w-12 h-12 rounded-full bg-white"></div>
+            </button>
+            <span id="modalPhotoCount" class="text-xs font-bold bg-indigo-600 px-3 py-1.5 rounded-full">
+                0장
+            </span>
+        </div>
+    </div>
+
+    <script>
+        // 아이콘 초기화
+        if (window.lucide) {
+            lucide.createIcons();
+        }
+
+        // 전역 상태 관리 및 API 설정
+        let selectedFiles = [];
+        let analysisResultData = null;
+        let cameraStream = null;
+        const apiKey = ""; // 런타임 자동 주입
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+        // 토스트 알림 함수
+        let toastTimer = null;
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            if (!toast) return;
+            toast.textContent = message;
+            toast.classList.remove('opacity-0');
+            toast.classList.add('opacity-100');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0');
+            }, 3000);
+        }
+
+        // 갤러리/파일 다중 선택 처리
+        function handleFiles(files) {
+            if (!files || files.length === 0) return;
+
+            Array.from(files).forEach(file => {
+                if (!file.type.startsWith('image/')) {
+                    showToast("이미지 파일만 업로드할 수 있습니다.");
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const dataUrl = e.target.result;
+                    const base64Data = dataUrl.split(',')[1];
+                    selectedFiles.push({
+                        name: file.name,
+                        mimeType: file.type,
+                        dataUrl: dataUrl,
+                        base64: base64Data
+                    });
+                    renderPreviews();
+                };
+                reader.readAsDataURL(file);
+            });
+            showToast(`${files.length}장의 사진이 추가되었습니다.`);
+        }
+
+        // 선택된 이미지 썸네일 렌더링
+        function renderPreviews() {
+            const grid = document.getElementById('previewGrid');
+            const badge = document.getElementById('imageCountBadge');
+            const analyzeBtn = document.getElementById('analyzeBtn');
+            const resetBtn = document.getElementById('resetBtn');
+
+            badge.textContent = `${selectedFiles.length}장 선택됨`;
+            analyzeBtn.disabled = selectedFiles.length === 0;
+
+            if (selectedFiles.length > 0) {
+                grid.classList.remove('hidden');
+                resetBtn.classList.remove('hidden');
+            } else {
+                grid.classList.add('hidden');
+                resetBtn.classList.add('hidden');
+            }
+
+            grid.innerHTML = selectedFiles.map((file, idx) => `
+                <div class="relative group rounded-xl overflow-hidden border border-slate-200 aspect-square bg-slate-100">
+                    <img src="${file.dataUrl}" alt="수학 풀이 ${idx + 1}" class="w-full h-full object-cover">
+                    <button onclick="removeFile(${idx})" class="absolute top-1.5 right-1.5 bg-slate-900/70 hover:bg-rose-600 text-white rounded-full p-1 transition">
+                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <span class="absolute bottom-1.5 left-1.5 bg-slate-900/60 text-white text-[10px] font-semibold px-1.5 py-0.5 rounded">${idx + 1}번</span>
+                </div>
+            `).join('');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function removeFile(index) {
+            selectedFiles.splice(index, 1);
+            renderPreviews();
+        }
+
+        // 앱 내 카메라 모달 열기 (getUserMedia 사용)
+        async function openCameraModal() {
+            const modal = document.getElementById('cameraModal');
+            const video = document.getElementById('cameraVideo');
+            const countBadge = document.getElementById('modalPhotoCount');
+
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                showToast("이 브라우저는 카메라 직접 실행을 지원하지 않습니다. 갤러리 선택을 이용해 주세요.");
+                return;
+            }
+
+            try {
+                cameraStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: { ideal: "environment" } },
+                    audio: false
+                });
+                video.srcObject = cameraStream;
+                countBadge.textContent = `${selectedFiles.length}장`;
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                if (window.lucide) lucide.createIcons();
+            } catch (err) {
+                console.error("카메라 실행 오류:", err);
+                showToast("카메라 권한을 허용해 주세요. (또는 갤러리 업로드를 이용해 주세요)");
+            }
+        }
+
+        // 카메라 모달 닫기 및 스트림 정지
+        function closeCameraModal() {
+            const modal = document.getElementById('cameraModal');
+            const video = document.getElementById('cameraVideo');
+            if (cameraStream) {
+                cameraStream.getTracks().forEach(track => track.stop());
+                cameraStream = null;
+            }
+            video.srcObject = null;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // 현재 비디오 프레임을 사진으로 캡처하여 목록에 추가
+        function capturePhoto() {
+            const video = document.getElementById('cameraVideo');
+            const canvas = document.getElementById('cameraCanvas');
+            if (!video.videoWidth) {
+                showToast("카메라가 준비 중입니다. 잠시 후 다시 눌러주세요.");
+                return;
+            }
+
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+            const base64Data = dataUrl.split(',')[1];
+
+            selectedFiles.push({
+                name: `촬영사진_${selectedFiles.length + 1}.jpg`,
+                mimeType: 'image/jpeg',
+                dataUrl: dataUrl,
+                base64: base64Data
+            });
+
+            renderPreviews();
+            document.getElementById('modalPhotoCount').textContent = `${selectedFiles.length}장`;
+            showToast(`${selectedFiles.length}번째 사진이 촬영되었습니다!`);
+        }
+
+        function resetAll() {
+            selectedFiles = [];
+            analysisResultData = null;
+            document.getElementById('fileInput').value = '';
+            document.getElementById('resultSection').classList.add('hidden');
+            document.getElementById('headerShareBtn').classList.add('hidden');
+            renderPreviews();
+        }
+
+        // Exponential backoff를 적용한 fetch 래퍼
+        async function fetchWithBackoff(url, options, retries = 3, delay = 1000) {
+            try {
+                const response = await fetch(url, options);
+                if (!response.ok) {
+                    if (response.status === 429 && retries > 0) {
+                        await new Promise(r => setTimeout(r, delay));
+                        return fetchWithBackoff(url, options, retries - 1, delay * 2);
+                    }
+                    throw new Error(`HTTP 오류: ${response.status}`);
+                }
+                return await response.json();
+            } catch (error) {
+                if (retries > 0) {
+                    await new Promise(r => setTimeout(r, delay));
+                    return fetchWithBackoff(url, options, retries - 1, delay * 2);
+                }
+                throw error;
+            }
+        }
+
+        // AI 이미지 통합 분석 실행
+        async function analyzeImages() {
+            if (selectedFiles.length === 0) return;
+
+            const loadingSection = document.getElementById('loadingSection');
+            const resultSection = document.getElementById('resultSection');
+            const analyzeBtn = document.getElementById('analyzeBtn');
+
+            loadingSection.classList.remove('hidden');
+            resultSection.classList.add('hidden');
+            analyzeBtn.disabled = true;
+
+            try {
+                const studentGrade = document.getElementById('studentGrade').value;
+                const studentName = document.getElementById('studentName').value.trim() || '학생';
+
+                const promptText = `
+당신은 대한민국 최고의 친절하고 정확한 AI 수학 선생님입니다.
+첨부된 사진들은 [${studentGrade}] ${studentName} 학생이 직접 푼 수학 문제들입니다. 여러 장의 사진에 있는 모든 문제를 하나씩 분석하세요.
+반드시 ${studentGrade} 수준의 눈높이에 맞춘 친절한 설명과 피드백, 난이도에 맞는 쌍둥이 변형 문제를 작성하세요.
+전체 총평(overallComment)과 피드백(feedback)에서 '${studentName} 학생'이라고 따뜻하게 불러주며 격려해 주세요.
+반드시 수학 수식은 LaTeX 문법(예: $x^2 + 2x + 1 = 0$ 또는 $$\\frac{a}{b}$$)을 사용하여 깔끔하게 작성하세요.
+JSON 문자열 깨짐을 방지하기 위해 LaTeX 명령어의 백슬래시는 반드시 JSON 규칙에 맞게 이중 이스케이프(\\\\) 처리하세요.
+
+[매우 중요 - 채점 정확도 검증 지침]
+1. 성급하게 정답/오답을 판단하지 마세요. 먼저 당신이 직접 문제를 처음부터 끝까지 정확하게 풀어(correctSolution) 실제 정답을 구하세요.
+2. 그 다음, 사진 속 학생의 손글씨 최종 답안과 풀이를 주의 깊게 읽어(studentAnswer) 실제 정답과 수학적으로 동치인지 비교하세요.
+3. 표기 형태가 조금 달라도 수학적으로 같은 값이면 반드시 '정답(isCorrect: true)'으로 인정하세요! (예: 분수 $1/2$과 소수 $0.5$, 항의 순서가 다른 다항식 $x+1$과 $1+x$, 약분/유리화 여부 등 문제에서 별도 조건이 없는 한 동치 인정)
+4. 사진에 이미 채점된 빨간색/파란색 동그라미(O) 표시가 있다면 참고하되, 항상 실제 수학적 계산 결과를 최우선 기준으로 삼으세요.
+
+각 문제에 대해:
+1. 문제 원문 파악 (originalQuestion)
+2. 학생의 풀이 과정 및 최종 답안 파악 (studentAnswer)
+3. 당신이 직접 푼 정확한 정답 및 모범 해설 (correctSolution)
+4. 2번과 3번을 비교하여 정답 여부 판별 (isCorrect)
+5. 피드백 제공 (feedback): 맞은 경우 칭찬, 틀린 경우 어느 단계에서 실수가 발생했는지 구체적이고 따뜻한 피드백
+6. 틀린 경우에만: 해당 문제의 핵심 개념은 유지하되 숫자나 조건을 바꾼 '쌍둥이 변형 문제' 1개 (twinProblem)와 그에 대한 정답 및 상세 해설 (twinSolution)을 반드시 생성하세요. 맞은 문제는 twinProblem과 twinSolution을 빈 문자열("")로 두세요.
+                `.trim();
+
+                const parts = [{ text: promptText }];
+                selectedFiles.forEach(file => {
+                    parts.push({
+                        inlineData: {
+                            mimeType: file.mimeType,
+                            data: file.base64
+                        }
+                    });
+                });
+
+                const payload = {
+                    contents: [{ role: "user", parts: parts }],
+                    generationConfig: {
+                        temperature: 0.1,
+                        responseMimeType: "application/json",
+                        responseSchema: {
+                            type: "OBJECT",
+                            properties: {
+                                overallComment: { type: "STRING", description: "학생 전체 풀이에 대한 총평 및 격려 메시지" },
+                                totalCount: { type: "INTEGER" },
+                                correctCount: { type: "INTEGER" },
+                                wrongCount: { type: "INTEGER" },
+                                problems: {
+                                    type: "ARRAY",
+                                    items: {
+                                        type: "OBJECT",
+                                        properties: {
+                                            problemNumber: { type: "STRING", description: "문항 번호 (예: 1번, 사진1-2번)" },
+                                            topic: { type: "STRING", description: "단원/핵심 개념 (예: 이차방정식 근의 공식)" },
+                                            originalQuestion: { type: "STRING", description: "인식된 문제 텍스트 (LaTeX 포함)" },
+                                            studentAnswer: { type: "STRING", description: "학생의 답/풀이 요약" },
+                                            correctSolution: { type: "STRING", description: "AI가 직접 푼 정답 및 모범 해설 (LaTeX 포함)" },
+                                            isCorrect: { type: "BOOLEAN", description: "studentAnswer와 correctSolution의 최종 답이 수학적으로 일치하면 true, 다르면 false" },
+                                            feedback: { type: "STRING", description: "정답 칭찬 또는 오답 원인 및 피드백" },
+                                            twinProblem: { type: "STRING", description: "쌍둥이 변형 문제 (LaTeX 포함)" },
+                                            twinSolution: { type: "STRING", description: "쌍둥이 변형 문제의 정답 및 상세 해설 (LaTeX 포함)" }
+                                        },
+                                        required: ["problemNumber", "topic", "originalQuestion", "studentAnswer", "correctSolution", "isCorrect", "feedback", "twinProblem", "twinSolution"]
+                                    }
+                                }
+                            },
+                            required: ["overallComment", "totalCount", "correctCount", "wrongCount", "problems"]
+                        }
+                    }
+                };
+
+                const result = await fetchWithBackoff(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!rawText) throw new Error("AI 응답에서 데이터를 찾을 수 없습니다.");
+
+                // JSON 파싱 오류 방지를 위한 안전한 파싱
+                try {
+                    analysisResultData = JSON.parse(rawText);
+                } catch (parseErr) {
+                    const cleaned = rawText.replace(/[\u0000-\u001F]+/g, ' ').replace(/\\(?!["\\/bfnrtu])/g, '\\\\');
+                    analysisResultData = JSON.parse(cleaned);
+                }
+                renderResults(analysisResultData);
+                showToast("분석 및 오답노트 생성이 완료되었습니다!");
+            } catch (error) {
+                console.error("분석 오류:", error);
+                showToast("분석 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.");
+            } finally {
+                loadingSection.classList.add('hidden');
+                analyzeBtn.disabled = selectedFiles.length === 0;
+            }
+        }
+
+        // JSON 파싱 중 제어 문자(\f, \t, \b, \r, \n)로 깨진 LaTeX 수식 명령어를 자동 복구
+        function sanitizeLatex(str) {
+            if (!str) return '';
+            let s = String(str);
+            // 제어 문자로 변환된 백슬래시 명령어 복구
+            s = s.replace(/\u000C/g, '\\f'); // \f (form feed) -> \frac 등 복구
+            s = s.replace(/\u0008/g, '\\b'); // \b (backspace) -> \beta 등 복구
+            s = s.replace(/\u0009/g, '\\t'); // \t (tab) -> \times, \theta 등 복구
+            s = s.replace(/\u000D/g, '\\r'); // \r (carriage return) -> \right, \rho 등 복구
+            // \f가 아예 유실되어 공백+rac{...}로 남은 경우 복구
+            s = s.replace(/(^|[^\\a-zA-Z])rac\{/g, '$1\\frac{');
+            // 흔히 깨지는 \left, \right, \sqrt, \times 앞 백슬래시 누락 보정
+            s = s.replace(/(^|[^\\a-zA-Z])sqrt\{/g, '$1\\sqrt{');
+            s = s.replace(/(^|[^\\a-zA-Z])times(?![a-zA-Z])/g, '$1\\times');
+            // $ ... $ 구간 내 열려있는 중괄호({) 개수만큼 닫는 중괄호(}) 자동 보정
+            s = s.replace(/\$([^$]+)\$/g, (match, inner) => {
+                const openCount = (inner.match(/(?<!\\)\{/g) || []).length;
+                const closeCount = (inner.match(/(?<!\\)\}/g) || []).length;
+                if (openCount > closeCount) {
+                    return '$' + inner + '}'.repeat(openCount - closeCount) + '$';
+                }
+                return match;
+            });
+            return s;
+        }
+
+        // 분석 결과 화면 렌더링
+        function renderResults(data) {
+            const studentGrade = document.getElementById('studentGrade').value;
+            const studentName = document.getElementById('studentName').value.trim() || '학생';
+
+            // 실제 문제 배열 기준으로 정답/오답 개수 자동 재계산
+            const total = data.problems.length;
+            const correct = data.problems.filter(p => p.isCorrect).length;
+            const wrong = total - correct;
+            data.totalCount = total;
+            data.correctCount = correct;
+            data.wrongCount = wrong;
+
+            document.getElementById('reportSummaryTitle').textContent = `[${studentGrade}] ${studentName} 학생 - 총 ${total}문제 분석 완료`;
+            document.getElementById('reportOverallComment').textContent = data.overallComment;
+            document.getElementById('correctCount').textContent = correct;
+            document.getElementById('wrongCount').textContent = wrong;
+
+            const container = document.getElementById('problemsContainer');
+            container.innerHTML = '';
+
+            data.problems.forEach((p, idx) => {
+                const card = document.createElement('div');
+                card.className = `bg-white rounded-2xl border shadow-sm overflow-hidden ${p.isCorrect ? 'border-emerald-200' : 'border-rose-200'}`;
+
+                const badgeHtml = p.isCorrect
+                    ? `<button type="button" onclick="toggleProblemCorrect(${idx})" title="클릭하여 오답으로 변경" class="inline-flex items-center gap-1 bg-emerald-100 hover:bg-emerald-200 text-emerald-700 text-xs font-bold px-2.5 py-1 rounded-full transition cursor-pointer"><i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> 정답 (클릭 시 변경)</button>`
+                    : `<button type="button" onclick="toggleProblemCorrect(${idx})" title="클릭하여 정답으로 변경" class="inline-flex items-center gap-1 bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold px-2.5 py-1 rounded-full transition cursor-pointer"><i data-lucide="x-circle" class="w-3.5 h-3.5"></i> 오답 (클릭 시 변경)</button>`;
+
+                card.innerHTML = `
+                    <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between ${p.isCorrect ? 'bg-emerald-50/40' : 'bg-rose-50/40'}">
+                        <div class="flex items-center gap-2.5">
+                            <span class="font-bold text-slate-900">${p.problemNumber}</span>
+                            <span class="text-xs font-medium text-slate-500 bg-white px-2 py-0.5 rounded-md border border-slate-200">${p.topic}</span>
+                        </div>
+                        ${badgeHtml}
+                    </div>
+
+                    <div class="p-5 space-y-4">
+                        <div>
+                            <div class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">인식된 문제</div>
+                            <div class="text-sm sm:text-base text-slate-800 font-medium bg-slate-50 p-3.5 rounded-xl border border-slate-100 math-content">${sanitizeLatex(p.originalQuestion)}</div>
+                        </div>
+
+                        <div class="text-sm text-slate-600">
+                            <span class="font-bold text-slate-700">학생 답안/풀이:</span> <span class="math-content">${sanitizeLatex(p.studentAnswer)}</span>
+                        </div>
+
+                        <div class="rounded-xl p-4 ${p.isCorrect ? 'bg-emerald-50/60 border border-emerald-100' : 'bg-amber-50/70 border border-amber-200'}">
+                            <div class="flex items-center gap-1.5 text-xs font-bold ${p.isCorrect ? 'text-emerald-700' : 'text-amber-800'} mb-1">
+                                <i data-lucide="message-square-quote" class="w-4 h-4"></i>
+                                <span>AI 선생님 피드백</span>
+                            </div>
+                            <p class="text-sm text-slate-700 leading-relaxed math-content">${sanitizeLatex(p.feedback)}</p>
+                        </div>
+
+                        ${!p.isCorrect ? `
+                        <div class="space-y-4 pt-2 border-t border-slate-100">
+                            <div>
+                                <div class="text-xs font-bold text-indigo-600 mb-1.5 flex items-center gap-1">
+                                    <i data-lucide="book-open" class="w-4 h-4"></i>
+                                    <span>오답노트 - 모범 해설</span>
+                                </div>
+                                <div class="text-sm text-slate-700 bg-indigo-50/50 p-4 rounded-xl border border-indigo-100 whitespace-pre-line leading-relaxed math-content">${sanitizeLatex(p.correctSolution)}</div>
+                            </div>
+
+                            ${p.twinProblem ? `
+                            <div class="bg-violet-50 border border-violet-200 rounded-2xl p-4 space-y-3">
+                                <div class="flex items-center justify-between">
+                                    <div class="text-xs font-bold text-violet-700 flex items-center gap-1.5">
+                                        <i data-lucide="copy-plus" class="w-4 h-4"></i>
+                                        <span>쌍둥이 변형 문제 (복습용)</span>
+                                    </div>
+                                    <button onclick="toggleTwinSolution(${idx})" class="text-xs font-semibold text-violet-700 bg-white hover:bg-violet-100 border border-violet-200 px-2.5 py-1 rounded-lg transition">
+                                        해설 보기/숨기기
+                                    </button>
+                                </div>
+                                <div class="text-sm sm:text-base font-medium text-slate-900 bg-white p-3.5 rounded-xl border border-violet-100 math-content">${sanitizeLatex(p.twinProblem)}</div>
+                                <div id="twinSol-${idx}" class="hidden text-sm text-slate-700 bg-white/80 p-3.5 rounded-xl border border-violet-100 whitespace-pre-line leading-relaxed math-content">
+                                    <div class="text-xs font-bold text-violet-600 mb-1">[쌍둥이 문제 정답 및 해설]</div>
+                                    ${sanitizeLatex(p.twinSolution) || '해설이 제공되지 않았습니다.'}
+                                </div>
+                            </div>
+                            ` : ''}
+                        </div>
+                        ` : ''}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+
+            document.getElementById('resultSection').classList.remove('hidden');
+            document.getElementById('headerShareBtn').classList.remove('hidden');
+            document.getElementById('headerShareBtn').classList.add('flex');
+            if (window.lucide) lucide.createIcons();
+
+            if (window.renderMathInElement) {
+                renderMathInElement(container, {
+                    delimiters: [
+                        { left: '$$', right: '$$', display: true },
+                        { left: '$', right: '$', display: false },
+                        { left: '\\(', right: '\\)', display: false },
+                        { left: '\\[', right: '\\]', display: true }
+                    ],
+                    throwOnError: false
+                });
+            }
+
+            document.getElementById('resultSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function toggleTwinSolution(idx) {
+            const el = document.getElementById(`twinSol-${idx}`);
+            if (el) el.classList.toggle('hidden');
+        }
+
+        // 사용자가 직접 정답/오답 상태를 수정할 수 있는 함수
+        function toggleProblemCorrect(idx) {
+            if (!analysisResultData || !analysisResultData.problems[idx]) return;
+            analysisResultData.problems[idx].isCorrect = !analysisResultData.problems[idx].isCorrect;
+            renderResults(analysisResultData);
+            const stateText = analysisResultData.problems[idx].isCorrect ? '정답' : '오답';
+            showToast(`${analysisResultData.problems[idx].problemNumber}이(가) [${stateText}]으로 변경되었습니다.`);
+        }
+
+        // 카카오톡 일반 텍스트 환경에서 수식이 깨지지 않도록 LaTeX를 읽기 쉬운 텍스트로 변환
+        function formatMathForKakao(str) {
+            if (!str) return '';
+            let s = sanitizeLatex(String(str));
+            // 집합 기호(\{, \})를 임시 플레이스홀더로 보호
+            s = s.replace(/\\\{/g, '[[LBRACE]]').replace(/\\\}/g, '[[RBRACE]]');
+            // 구간별 함수(\begin{cases} ... \end{cases})를 읽기 쉬운 줄바꿈 형태로 변환
+            s = s.replace(/\\begin\{cases\}([\s\S]*?)\\end\{cases\}/g, (_, body) => {
+                const lines = body.split(/\\\\|\n/).map(l => l.trim()).filter(Boolean);
+                const formatted = lines.map(l => l.replace(/\s*&\s*/g, ' '));
+                return '\n  • ' + formatted.join('\n  • ') + '\n';
+            });
+            // 크기 조절 명령어(\left, \right)를 \le, \ge 치환보다 먼저 제거 (P≤ft 오류 방지)
+            s = s.replace(/\\left\b/g, '').replace(/\\right\b/g, '');
+            // \text{...} 내부 텍스트 먼저 추출
+            s = s.replace(/\\text\{([^{}]+)\}/g, '$1');
+            // 중첩된 분수(\frac{a}{b})도 모두 변환되도록 안쪽부터 반복 치환
+            let prev;
+            do {
+                prev = s;
+                s = s.replace(/\\(?:d|t)?frac\{([^{}]+)\}\{([^{}]+)\}/g, '($1)/($2)');
+            } while (s !== prev);
+            // 제곱근 변환: \sqrt{x} -> √(x)
+            do {
+                prev = s;
+                s = s.replace(/\\sqrt\{([^{}]+)\}/g, '√($1)');
+            } while (s !== prev);
+            // 자주 쓰는 LaTeX 기호를 유니코드 기호로 변환 (긴 명령어부터 먼저 치환)
+            const replacements = {
+                '\\implies': ' ⇒ ', '\\iff': ' ⇔ ',
+                '\\Rightarrow': ' ⇒ ', '\\Leftrightarrow': ' ⇔ ',
+                '\\rightarrow': ' → ', '\\to': ' → ',
+                '\\cdots': '…', '\\ldots': '…', '\\dots': '…',
+                '\\lvert': '|', '\\rvert': '|', '\\vert': '|', '\\mid': ' | ',
+                '\\lVert': '‖', '\\rVert': '‖',
+                '\\times': '×', '\\cdot': '·', '\\div': '÷', '\\pm': '±', '\\mp': '∓',
+                '\\leq': '≤', '\\geq': '≥', '\\neq': '≠',
+                '\\le': '≤', '\\ge': '≥', '\\ne': '≠',
+                '\\approx': '≈', '\\infty': '∞', '\\pi': 'π', '\\degree': '°',
+                '\\in': '∈', '\\notin': '∉', '\\subset': '⊂', '\\subseteq': '⊆',
+                '\\cup': '∪', '\\cap': '∩', '\\emptyset': '∅',
+                '\\quad': ' ', '\\,': ' ', '\\;': ' ',
+                '\\therefore': '∴', '\\because': '∵', '\\triangle': '△', '\\angle': '∠',
+                '\\perp': '⊥', '\\parallel': '∥'
+            };
+            Object.entries(replacements).forEach(([k, v]) => {
+                // 단어 경계를 보장하여 \le가 다른 명령어의 일부를 망가뜨리지 않도록 정규식 사용
+                const escaped = k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                const regex = /[a-zA-Z]$/.test(k) ? new RegExp(escaped + '(?![a-zA-Z])', 'g') : new RegExp(escaped, 'g');
+                s = s.replace(regex, v);
+            });
+            // 지수(위첨자) 숫자 변환
+            const superMap = { '0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹' };
+            s = s.replace(/\^\{([0-9]+)\}/g, (_, digits) => digits.split('').map(d => superMap[d] || d).join(''));
+            s = s.replace(/\^([0-9])/g, (_, d) => superMap[d] || d);
+            // 남아있는 $ 기호, \(, \), \[, \], 불필요한 수식용 중괄호 제거
+            s = s.replace(/\$\$/g, '').replace(/\$/g, '');
+            s = s.replace(/\\\(|\\\)|\\\[|\\\]/g, '');
+            s = s.replace(/[{}]/g, '');
+            // 백슬래시 잔여물 정리 및 보호해 둔 집합 중괄호 복원
+            s = s.replace(/\\/g, '');
+            s = s.replace(/\[\[LBRACE\]\]/g, '{').replace(/\[\[RBRACE\]\]/g, '}');
+            // 중복 공백 정리
+            s = s.replace(/[ \t]{2,}/g, ' ');
+            return s.trim();
+        }
+
+        function generateKakaoSummary() {
+            if (!analysisResultData) return '';
+            const d = analysisResultData;
+            const studentGrade = document.getElementById('studentGrade').value;
+            const studentName = document.getElementById('studentName').value.trim() || '학생';
+
+            let text = `[MathNote AI] ${studentGrade} ${studentName} 학생 오답노트 리포트\n`;
+            text += `━━━━━━━━━━━━━━\n`;
+            text += `📊 결과: 총 ${d.totalCount}문제 중 ${d.correctCount}개 정답 / ${d.wrongCount}개 오답\n`;
+            text += `💡 총평: ${formatMathForKakao(d.overallComment)}\n\n`;
+
+            const wrongs = d.problems.filter(p => !p.isCorrect);
+            if (wrongs.length > 0) {
+                text += `📝 [틀린 문제 & 쌍둥이 변형 문제]\n`;
+                wrongs.forEach((p, i) => {
+                    text += `\n${i + 1}. ${p.problemNumber} (${p.topic})\n`;
+                    text += `- 피드백: ${formatMathForKakao(p.feedback)}\n`;
+                    if (p.twinProblem) {
+                        text += `- 쌍둥이 문제: ${formatMathForKakao(p.twinProblem)}\n`;
+                    }
+                    if (p.twinSolution) {
+                        text += `- 쌍둥이 해설: ${formatMathForKakao(p.twinSolution)}\n`;
+                    }
+                });
+            } else {
+                text += `🎉 모든 문제를 완벽하게 맞혔습니다!\n`;
+            }
+
+            text += `\n👉 모바일 웹에서 깔끔한 수식과 상세 해설 보기:\nhttps://mathnote-ai.app/report/sample`;
+            return text;
+        }
+
+        function openKakaoModal() {
+            const modal = document.getElementById('kakaoModal');
+            document.getElementById('kakaoPreviewText').textContent = generateKakaoSummary();
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeKakaoModal() {
+            const modal = document.getElementById('kakaoModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function copyKakaoText() {
+            const text = document.getElementById('kakaoPreviewText').textContent;
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast("카톡 메시지가 복사되었습니다! 카카오톡에 붙여넣어 보세요.");
+                closeKakaoModal();
+            } catch (err) {
+                showToast("복사에 실패했습니다. 직접 선택해 복사해 주세요.");
+            }
+            document.body.removeChild(textarea);
+        }
+    </script>
+</body>
+</html>
